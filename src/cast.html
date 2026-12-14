@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ravana: cast</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 16px/1.4 system-ui, "Segoe UI", sans-serif; color: #23211e; background: #d9d5cc; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  header { position: fixed; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 24px; }
+  figure { text-align: center; font-weight: 700; }
+  figure img { display: block; width: 96px; height: 96px; border-radius: 8px; border: 2px solid #23211e; background: #fff; }
+  footer { position: fixed; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 16px; }
+  button { font: inherit; background: #fbf8f1; border: 2px solid #23211e; border-radius: 6px; min-height: 44px; padding: 0 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Animated figures of Ravana, Makara and Darani"></canvas>
+<header>
+  <figure><img src="__ravana__" alt="Ravana reference"><figcaption>Ravana</figcaption></figure>
+  <figure><img src="__makara__" alt="Makara reference"><figcaption>Makara</figcaption></figure>
+  <figure><img src="__darani__" alt="Darani reference"><figcaption>Darani</figcaption></figure>
+</header>
+<footer>
+  <p id="move" aria-live="polite"></p>
+  <button id="next">Next move</button>
+</footer>
+<!--BUNDLE-->
+</body>
+</html>
