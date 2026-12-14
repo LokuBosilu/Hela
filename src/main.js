@@ -24,6 +24,7 @@ import { wind } from './world3d.js';
 import { createForgeScenery } from './scenery-forge.js';
 import { createPassScenery } from './scenery-pass.js';
 import { createFigure, createShaman, createGeneral } from './figures3d.js';
+import { createTouch } from './touch.js';
 import { createRider } from './riders3d.js';
 import { createBoss3D, createGiriba3D, createKadira3D } from './boss3d.js';
 import { figureLights } from './toon.js';
@@ -107,6 +108,17 @@ sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.03;
 sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
+
+// Phones close apps without asking, so the level reached is kept on the device.
+const SAVE = 'ravana-level';
+let saved = '';
+try {
+  if (here) localStorage.setItem(SAVE, here);
+  saved = localStorage.getItem(SAVE) ?? '';
+} catch { /* storage can be blocked */ }
+if (saved && LEVELS[saved]) $('continue').textContent = `Continue: ${LEVELS[saved].name} ▸`;
+else saved = '';
+$('continue').onclick = () => { location.hash = saved; };
 
 document.title = `Ravana: ${LEVELS[here].name}`;
 $('title').textContent = LEVELS[here].won;
@@ -313,7 +325,7 @@ addEventListener('visibilitychange', () => sound.sleep(document.hidden));
 let ears = createRoadEars(LEVEL);
 for (const gesture of ['keydown', 'pointerdown']) addEventListener(gesture, () => sound.unlock(), true);
 function soundButton() {
-  $('sound').textContent = sound.on ? 'M · Sound on' : 'M · Sound off';
+  $('sound').textContent = (document.body.classList.contains('touch') ? '' : 'M · ') + (sound.on ? 'Sound on' : 'Sound off');
 }
 function toggleSound() {
   sound.toggle();
@@ -323,6 +335,18 @@ function toggleSound() {
 soundButton();
 
 // ---- state, dialogue and input ------------------------------------------------
+const touch = createTouch({
+  keyDown: (k) => keyDown(k),
+  keyUp: (k) => keyUp(k),
+  onStart: () => {
+    // Phones get a lighter picture from the start, and words for thumbs in place of keys.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    sun.shadow.mapSize.set(1024, 1024);
+    $('reset').textContent = 'Restart';
+    $('next').textContent = 'Tap to go on';
+    queueMicrotask(soundButton);
+  },
+});
 let s = createState(LEVEL);
 let battle = null, queue = [], playing = null, telegraph = null, hearts = HEARTS, message = '';
 let presses = {};
@@ -402,12 +426,10 @@ function chooseNth(i) {
 }
 
 const KEYS = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down' };
-addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  if (KEYS[k] || k === ' ' || k === 'tab' || (talk && k === 'enter')) e.preventDefault();
+function keyDown(k, repeat = false, shift = false) {
   if (KEYS[k]) held.add(KEYS[k]);
   if (k === 'e' || k === 'enter') held.add('haul'); // held down, to grip a rope or swing an axe
-  if (e.repeat) return;
+  if (repeat) return;
   if (k === 'r') { reset(); return; }
   if (k === 'm') { toggleSound(); return; }
   if (talk) {
@@ -445,19 +467,22 @@ addEventListener('keydown', (e) => {
   }
   if (s.dream) {
     if (k === ' ' || KEYS[k] === 'up') press({ jump: true });
-    if (k === 'e' || k === 'tab' || k === 'enter') press({ turn: e.shiftKey ? -1 : 1 });
+    if (k === 'e' || k === 'tab' || k === 'enter') press({ turn: shift ? -1 : 1 });
     if (k === 'q') press({ turn: -1 });
     return;
   }
   if (k === ' ' || KEYS[k] === 'up') press({ jump: true });
   if (k === 'e' || k === 'enter') press({ action: true });
   if (number >= 0 && s.order.includes(ALL[number])) press({ switchTo: ALL[number] });
-  if (k === 'q' || k === 'tab') cycle(e.shiftKey ? -1 : 1);
-});
-addEventListener('keyup', (e) => {
+  if (k === 'q' || k === 'tab') cycle(shift ? -1 : 1);
+}
+const keyUp = (k) => held.delete(k === 'e' || k === 'enter' ? 'haul' : KEYS[k]);
+addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
-  held.delete(k === 'e' || k === 'enter' ? 'haul' : KEYS[k]);
+  if (KEYS[k] || k === ' ' || k === 'tab' || (talk && k === 'enter')) e.preventDefault();
+  keyDown(k, e.repeat, e.shiftKey);
 });
+addEventListener('keyup', (e) => keyUp(e.key.toLowerCase()));
 addEventListener('blur', () => held.clear());
 ALL.forEach((n) => { $(n).onclick = () => { press({ switchTo: n }); $(n).blur(); }; });
 $('talk').onclick = () => { advance(); $('talk').blur(); };
@@ -595,13 +620,16 @@ function wanted() {
     return { yaw: 0, pitch: 0, fov: 2, half, wide, lift: 0, x: 7, y: Math.max(half, wide / camera.aspect) * (1 - 2 * (talk ? 0.38 : 0.25)), z: -2 };
   }
   if (s.city) {
-    const [half, wide, x, ground] = { harbour: [3, 10.8, 12, 0.3], walls: [3.4, 9, 12, 0.24], gate: [3, 7.5, 10.5, 0.24], square: [3, 6.6, 11, 0.42], throne: [3.2, 8, 10.6, 0.2] }[s.city.kind];
+    let [half, wide, x, ground] = { harbour: [3, 10.8, 12, 0.3], walls: [3.4, 9, 12, 0.24], gate: [3, 7.5, 10.5, 0.24], square: [3, 6.6, 11, 0.42], throne: [3.2, 8, 10.6, 0.2] }[s.city.kind];
+    // A phone on its side is wide and short, so step back far enough to keep the towers in.
+    if (touch.on) half = Math.max(half, (wide / camera.aspect) * 1.2);
     const shown = Math.max(half, wide / camera.aspect);
     return { yaw: 0, pitch: 0, fov: 2, half, wide, lift: 0, x, y: shown * (1 - 2 * (talk ? Math.max(ground, 0.4) : ground)), z: -2 };
   }
   if (s.storm) {
     // Each part is seen whole, from the side.
-    const [half, wide, x] = { night: [3, 9.2, 12], cut: [3, 10.5, 12.75], fire: [3, 10.4, 11] }[s.storm.part];
+    let [half, wide, x] = { night: [3, 9.2, 12], cut: [3, 10.5, 12.75], fire: [3, 10.4, 11] }[s.storm.part];
+    if (touch.on) half = Math.max(half, (wide / camera.aspect) * 1.2);
     const shown = Math.max(half, wide / camera.aspect), ground = talk ? 0.4 : 0.32;
     return { yaw: 0, pitch: 0, fov: 2, half, wide, lift: 0, x, y: shown * (1 - 2 * ground), z: -2 };
   }
@@ -963,7 +991,10 @@ function cityHud() {
 }
 
 // Only touch the page when something changed, so buttons keep focus.
-const write = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+const write = (id, value) => {
+  const text = id === 'hint' ? touch.words(value) : value;
+  if ($(id).textContent !== text) $(id).textContent = text;
+};
 let shownMoves = '';
 function hud() {
   const missed = !battle && leader(s) === 'darani' && shotAge < 1.5 && s.shot && !s.shot.clear;
@@ -1093,6 +1124,10 @@ function hud() {
   }
   shownMoves = key;
   $('won').hidden = !(s.won && !talk && seen.has(ENDING));
+  touch.update({ level: LEVEL, s, talking: Boolean(talk), fighting: Boolean(battle) });
+  $('continue').hidden = !saved || Boolean(here) || Boolean(talk) || s.won || Math.abs(s.body.x - LEVEL.start.x) > 3;
+  // Held upright, a phone is asked to turn, and the game waits.
+  document.body.classList.toggle('upright', touch.on && innerHeight > innerWidth);
 }
 
 const finish = createFinish(renderer, scene, camera, sun);
@@ -1188,7 +1223,7 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
   last = now;
   const pad = gamepad();
-  tick(dt, Object.fromEntries(['left', 'right', 'up', 'down', 'haul'].map((k) => [k, held.has(k) || pad[k]])));
+  if (!document.body.classList.contains('upright')) tick(dt, Object.fromEntries(['left', 'right', 'up', 'down', 'haul'].map((k) => [k, held.has(k) || pad[k]])));
   draw(now / 1000, dt);
   finish.render();
 });

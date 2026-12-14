@@ -1,3 +1,4 @@
+import { reword, wanted } from '../src/touch.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, step, leader, placeOf, aim } from '../src/sim.js';
@@ -97,4 +98,18 @@ test('random play never traps or loses anyone by the tank', () => {
     { x: 17, flags: ['causeway'] },
     { x: 30, flags: ['causeway', 'up'] },
   ]);
+});
+
+test('a touch screen is told its buttons, not the keys', () => {
+  assert.equal(reword('Arrows walk. Hold E (or down) to wind. Space leaps the sweeping fire.'), 'Arrows walk. Hold B to wind. A leaps the sweeping fire.');
+  assert.equal(reword('Arrows or mouse aim. Space, E or a click looses.'), 'Arrows or a tap aim. B or a tap looses.');
+});
+
+test('a touch screen shows only the buttons the moment uses', () => {
+  const road = { level: {}, s: { phase: 'journey', won: false } };
+  assert.deepEqual(wanted(road), ['left', 'right', 'a', 'b']);
+  assert.deepEqual(wanted({ ...road, level: { ladders: [] } }), ['left', 'right', 'up', 'down', 'a', 'b']);
+  assert.deepEqual(wanted({ ...road, talking: true }), ['skip']);
+  assert.deepEqual(wanted({ ...road, fighting: true }), []);
+  assert.deepEqual(wanted({ level: {}, s: { phase: 'city', city: { kind: 'square' }, won: false } }), []);
 });

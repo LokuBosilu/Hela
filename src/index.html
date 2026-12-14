@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ravana: The Old Tank</title>
 <style>
   :root { --ink: #2a1a17; --paper: #fbf3e2; --gold: #e6b54c; --red: #8e2230; }
@@ -56,6 +56,46 @@
     header.fight #known { font-size: 11px; margin-top: 2px; }
     header.fight #clues { padding-left: 14px; }
   }
+  #continue { position: fixed; left: 50%; bottom: calc(var(--footer) + 8px); transform: translateX(-50%); font-weight: 700; white-space: nowrap; }
+  #continue:not(:disabled):hover, #continue:not(:disabled):active { transform: translateX(-50%); }
+  #turnphone { position: fixed; inset: 0; z-index: 20; display: none; place-content: center; padding: 32px; text-align: center; font-size: 22px; font-weight: 700; background: var(--paper); }
+  body.upright #turnphone { display: grid; }
+  /* Touch screens: the thumbs have the bottom corners, and the other buttons move up out of the way. */
+  body.touch { --footer: 10px !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  body.touch nav { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); bottom: auto; left: auto; transform: none; max-width: 55vw; justify-content: flex-end; gap: 6px; }
+  body.touch header { left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); max-width: 44vw; }
+  .pad { position: fixed; z-index: 5; display: flex; gap: 14px; touch-action: none; }
+  .pad.move { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 58px); grid-template-areas: ". up ." "left down right"; gap: 6px; }
+  .pad.act { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); align-items: flex-end; }
+  .pad.top { right: max(8px, env(safe-area-inset-right)); top: 45%; }
+  .key { min-width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 700; opacity: .65; touch-action: none; }
+  .key.a, .key.b { width: 70px; height: 70px; }
+  .key.b { margin-bottom: 22px; }
+  .key.left { grid-area: left; } .key.right { grid-area: right; } .key.up { grid-area: up; } .key.down { grid-area: down; }
+  .key.skip { border-radius: 12px; height: 44px; padding: 0 14px; font-size: 16px; }
+  .key.held, .key:not(:disabled):active { transform: none; opacity: 1; background: var(--gold); }
+  /* A phone on its side is short, so everything is drawn smaller. */
+  @media (max-height: 520px) {
+    header { padding: 5px 10px; font-size: 12px; line-height: 1.3; }
+    header #goal { font-size: 14px; }
+    header.fight { max-width: 250px; }
+    header.fight #hint, header.fight #known b { display: none; }
+    #hearts, header.fight #hearts { font-size: 15px; letter-spacing: 1px; }
+    #known { font-size: 11px; }
+    button { min-height: 36px; padding: 0 10px; font-size: 13px; }
+    nav img { width: 28px; height: 28px; margin: 0 4px 0 -6px; }
+    nav .who { display: none; }
+    #talk { min-height: 0; padding: 8px 12px; gap: 10px; font-size: 14px; width: min(640px, 94vw); }
+    #face { width: 56px; height: 56px; }
+    #who, #next { font-size: 11px; }
+    #battle { padding: 6px 8px; }
+    #turn { margin-bottom: 4px; font-size: 13px; }
+    #moves button { padding: 4px 6px; }
+    #moves span { font-size: 11px; }
+    #moves.asks { gap: 4px; }
+    #won { padding: 12px; }
+    #won h2 { margin-bottom: 6px; font-size: 18px; }
+  }
   /* Darkened edges, and a red pulse when a heart is lost. */
   #vignette, #flash, #dread { position: fixed; inset: 0; pointer-events: none; }
   #dread { background: radial-gradient(circle at 50% 56%, transparent 14%, rgba(10, 4, 24, .93) 62%); opacity: 0; transition: opacity .9s; }
@@ -75,12 +115,12 @@
   <div id="known" hidden><b>What we know</b><ul id="clues"></ul></div>
 </header>
 <nav aria-label="Companions">
-  <button id="ravana"><img src="__ravana__" alt="">1 · Ravana</button>
-  <button id="makara"><img src="__makara__" alt="">2 · Makara</button>
-  <button id="darani"><img src="__darani__" alt="">3 · Darani</button>
-  <button id="kambili" hidden><img src="__kambili__" alt="">4 · Kambili</button>
-  <button id="chara" hidden><img src="__chara__" alt="">Chara</button>
-  <button id="peshali" hidden><img src="__peshali__" alt="">Peshali</button>
+  <button id="ravana"><img src="__ravana__" alt=""><span class="who">1 · Ravana</span></button>
+  <button id="makara"><img src="__makara__" alt=""><span class="who">2 · Makara</span></button>
+  <button id="darani"><img src="__darani__" alt=""><span class="who">3 · Darani</span></button>
+  <button id="kambili" hidden><img src="__kambili__" alt=""><span class="who">4 · Kambili</span></button>
+  <button id="chara" hidden><img src="__chara__" alt=""><span class="who">Chara</span></button>
+  <button id="peshali" hidden><img src="__peshali__" alt=""><span class="who">Peshali</span></button>
   <button id="reset">R · Restart</button>
   <button id="sound">M · Sound on</button>
   <button id="other"></button>
@@ -98,6 +138,8 @@
   <button id="onward"></button>
   <button id="again">Play again</button>
 </section>
+<button id="continue" type="button" hidden></button>
+<div id="turnphone">Turn your phone sideways to play.</div>
 <!--BUNDLE-->
 </body>
 </html>
